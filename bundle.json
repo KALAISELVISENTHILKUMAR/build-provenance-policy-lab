@@ -1,0 +1,41 @@
+{
+  "attestations": [
+    {
+      "hmac_sha256": "bc857abd9c736fc441ac8a475af33b84e6120e7d48592b2c16dd4e001658b7d2",
+      "statement": {
+        "artifact_sha256": "1533e82691731e4871c9b4803c262c10c7198c4f51413b08909b00c640cbe05b",
+        "issued_at": "2026-06-05T12:06:00Z",
+        "key_id": "builder-new",
+        "previous": null,
+        "producer": "builder",
+        "result": "pass",
+        "stage": "build"
+      }
+    },
+    {
+      "hmac_sha256": "22ba5d426c4b2d563b8269ee45c5d6f5ef4af2da8682a0ce8297e0e944e0250a",
+      "statement": {
+        "artifact_sha256": "1533e82691731e4871c9b4803c262c10c7198c4f51413b08909b00c640cbe05b",
+        "issued_at": "2026-06-05T12:07:00Z",
+        "key_id": "tester-key",
+        "previous": "cf6c8fa03c456eb3865ef6f742f25e2cb9e8d241cb34401f4c389e611b4748bd",
+        "producer": "tester",
+        "result": "pass",
+        "stage": "test"
+      }
+    },
+    {
+      "hmac_sha256": "48ce9c113f3f465f3b33d4a98e7dd87bb3f2d5012fb6e4b7d1c7379c6b7938ee",
+      "statement": {
+        "artifact_sha256": "1533e82691731e4871c9b4803c262c10c7198c4f51413b08909b00c640cbe05b",
+        "issued_at": "2026-06-05T12:08:00Z",
+        "key_id": "reviewer-key",
+        "previous": "1e641a4f98034aa1a75ca7881a7843d147d62c81aac5d9c1c5d1b1653555e449",
+        "producer": "reviewer",
+        "result": "pass",
+        "stage": "approval"
+      }
+    }
+  ],
+  "schema": 1
+}

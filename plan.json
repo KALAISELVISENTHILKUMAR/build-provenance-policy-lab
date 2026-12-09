@@ -1,0 +1,20 @@
+[
+  {
+    "stage": "build",
+    "key_id": "builder-new",
+    "issued_at": "2026-06-05T12:06:00Z",
+    "result": "pass"
+  },
+  {
+    "stage": "test",
+    "key_id": "tester-key",
+    "issued_at": "2026-06-05T12:07:00Z",
+    "result": "pass"
+  },
+  {
+    "stage": "approval",
+    "key_id": "reviewer-key",
+    "issued_at": "2026-06-05T12:08:00Z",
+    "result": "pass"
+  }
+]
