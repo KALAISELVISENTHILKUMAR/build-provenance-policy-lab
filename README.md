@@ -12,6 +12,10 @@ trusted key registry + fixed verification time → allow/deny with evidence
 
 The three envelopes bind the artifact digest, stage, producer identity, key ID, issuance time, stage result, and preceding envelope hash. The verifier recomputes the HMAC and digest, checks independent expected identities, applies an issuance window and freshness limit, rejects revoked keys, and refuses missing, rejected, or out-of-order evidence. Separate producer IDs are a policy requirement. An expired key can validate a claim issued within its old interval; a key revoked at evaluation time is rejected entirely. Key validity end is exclusive and revocation is effective when its recorded time is reached.
 
+## Verified on GitHub Actions
+
+The standard hosted workflow runs the test suite and stream example on trusted pushes to `main` and supports manual runs. [See the successful online run](https://github.com/KALAISELVISENTHILKUMAR/build-provenance-policy-lab/actions/runs/48275162656): the verifier accepted the original bytes, denied the modified artifact, then accepted separately recomputed evidence. This is an event-driven CI check of the lab, not a hosted service or a production signing system.
+
 ## Reproduce locally
 
 Python 3.10+, standard library only. Run from the repository root.
@@ -56,4 +60,4 @@ python3 -m unittest discover -v
 
 The example copies files to a temporary directory and never edits the checkout. Each valid report contains `request_id`, `artifact_sha256`, `artifact_bytes`, `policy_sha256`, `evaluated_at`, `decision`, and detailed findings/trust evidence. Each invalid request emits its own error and the verifier continues, preserving a worst-case batch exit code: **0** all allowed, **1** at least one deny and no invalid requests, **2** an invalid request (including an empty stream). In ongoing integration, use each response as soon as it arrives. The process exit is only available when stdin closes. A request being handled is not a deployment or assignment of trust.
 
-Omit `--as-of` to use the current UTC clock and enforce deployed-lab freshness rules; the committed historical bundle intentionally fails that evaluation. In a local build integration, supply fresh attestation times and an appropriate public fixture key-validity window. Use stable workspace access and atomically replace files before queuing checks; the verifier rejects an observed artifact change during hashing but is not a hostile concurrent-filesystem sandbox. The existing public HMAC demonstration limitations still apply. No remote signing, deployment, credentials or claimed hosted CI runs.
+Omit `--as-of` to use the current UTC clock and enforce deployed-lab freshness rules; the committed historical bundle intentionally fails that evaluation. In a local build integration, supply fresh attestation times and an appropriate public fixture key-validity window. Use stable workspace access and atomically replace files before queuing checks; the verifier rejects an observed artifact change during hashing but is not a hostile concurrent-filesystem sandbox. The existing public HMAC demonstration limitations still apply. The example has no remote signing, deployment, or production credentials.
