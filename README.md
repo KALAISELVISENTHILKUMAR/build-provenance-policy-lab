@@ -36,3 +36,24 @@ The committed `bundle.json` matches the output of `seal`; it can also be used di
 This is not a production signature or attestation service. HMAC is a symmetric message-authentication code, and all keys are public, visibly synthetic constants. Anyone can make acceptable-looking demo evidence. The lab does not prove who executed a build, provide public verification, validate external identities, prove human approval, prove issue time, stop replay of a still-fresh bundle, or retrieve revocation information. It assumes its local policy file and evaluation clock are trusted; historical issuance dates can be backdated by anyone who holds a key.
 
 Production would require protected signing identities, externally verifiable format and signatures, trusted time and policy distribution, and verification at a separate trust boundary. The lab makes no CI, deployment, cloud, or spend claims. AI-assisted portfolio project with offline synthetic fixtures.
+
+## Live local CI entry point
+
+Use `ci_stream.py` to keep one verifier running while a build worker supplies CI requests. It reads newline-delimited JSON on stdin and flushes one JSON decision immediately for each complete request; it does not wait for the process to exit to return a result. The policy file is chosen once by the verifier operator, not by individual requests, and is reread at each check so an atomic local policy update takes effect. A request supplies only a unique ID and artifact/bundle paths relative to the workspace root.
+
+```sh
+printf '%s\n' '{"request_id":"run-1","bundle":"bundle.json","artifact":"artifact.txt"}' |
+  python3 ci_stream.py policy.json --root . --as-of 2026-06-05T12:10:00Z
+python3 ci_example.py
+python3 -m unittest discover -v
+```
+
+`ci_example.py` drives **one running process** with these real filesystem changes:
+
+1. Check the original artifact and bundle: **allow**.
+2. Atomically rewrite the artifact's actual bytes, leave the previous bundle in place, and send another request for the same paths: **deny** on digest mismatch.
+3. Generate and atomically replace the bundle for the rebuilt bytes, then send a third request: **allow**.
+
+The example copies files to a temporary directory and never edits the checkout. Each valid report contains `request_id`, `artifact_sha256`, `artifact_bytes`, `policy_sha256`, `evaluated_at`, `decision`, and detailed findings/trust evidence. Each invalid request emits its own error and the verifier continues, preserving a worst-case batch exit code: **0** all allowed, **1** at least one deny and no invalid requests, **2** an invalid request (including an empty stream). In ongoing integration, use each response as soon as it arrives. The process exit is only available when stdin closes. A request being handled is not a deployment or assignment of trust.
+
+Omit `--as-of` to use the current UTC clock and enforce deployed-lab freshness rules; the committed historical bundle intentionally fails that evaluation. In a local build integration, supply fresh attestation times and an appropriate public fixture key-validity window. Use stable workspace access and atomically replace files before queuing checks; the verifier rejects an observed artifact change during hashing but is not a hostile concurrent-filesystem sandbox. The existing public HMAC demonstration limitations still apply. No remote signing, deployment, credentials or claimed hosted CI runs.
