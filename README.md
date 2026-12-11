@@ -16,6 +16,22 @@ The three envelopes bind the artifact digest, stage, producer identity, key ID, 
 
 The standard hosted workflow runs the test suite and stream example on trusted pushes to `main` and supports manual runs. [See the successful online run](https://github.com/KALAISELVISENTHILKUMAR/build-provenance-policy-lab/actions/runs/48275162656): the verifier accepted the original bytes, denied the modified artifact, then accepted separately recomputed evidence. This is an event-driven CI check of the lab, not a hosted service or a production signing system.
 
+## Independently verify a GitHub-signed build fixture
+
+The separate [GitHub-signed sample run](https://github.com/KALAISELVISENTHILKUMAR/build-provenance-policy-lab/actions/runs/48715931164) builds one disposable public text fixture on a trusted `main` push, [attests its exact bytes with GitHub and Sigstore](https://github.com/KALAISELVISENTHILKUMAR/build-provenance-policy-lab/attestations/79655676), then downloads and checks it on a separate read-only runner. The unchanged bytes verify against both GitHub's published attestation and the supplied bundle; modified bytes fail with the same bundle.
+
+From the run's Artifacts section, download and extract `signed-release-fixture` (signed-in GitHub, seven-day retention). With [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) authenticated, run this from the extraction directory:
+
+```sh
+repo=KALAISELVISENTHILKUMAR/build-provenance-policy-lab
+gh attestation verify release-fixture.txt --repo "$repo" \
+  --signer-workflow "$repo/.github/workflows/github-signed-sample.yml" \
+  --source-ref refs/heads/main \
+  --source-digest 666c4506169f10ab8accc9d155f905a58971e3bb --deny-self-hosted-runners
+```
+
+Use the full source commit shown on the Actions run if verifying a later run. A verifier can add `--bundle attestation.json` to use the supplied bundle instead of fetching the attestation; the command may still need network access for trust roots. The attestation verifies the **extracted fixture**, not the outer download ZIP. The separate public-HMAC policy exercise below still models build, test, and approval stages; this GitHub evidence does not attest to human approval or production deployment.
+
 ## Reproduce locally
 
 Python 3.10+, standard library only. Run from the repository root.
@@ -39,7 +55,7 @@ The committed `bundle.json` matches the output of `seal`; it can also be used di
 
 This is not a production signature or attestation service. HMAC is a symmetric message-authentication code, and all keys are public, visibly synthetic constants. Anyone can make acceptable-looking demo evidence. The lab does not prove who executed a build, provide public verification, validate external identities, prove human approval, prove issue time, stop replay of a still-fresh bundle, or retrieve revocation information. It assumes its local policy file and evaluation clock are trusted; historical issuance dates can be backdated by anyone who holds a key.
 
-Production would require protected signing identities, externally verifiable format and signatures, trusted time and policy distribution, and verification at a separate trust boundary. The lab makes no CI, deployment, cloud, or spend claims. AI-assisted portfolio project with offline synthetic fixtures.
+Production would require protected signing identities, externally verifiable format and signatures, trusted time and policy distribution, and verification at a separate trust boundary. This HMAC exercise makes no production deployment, cloud, or spend claims. AI-assisted portfolio project with synthetic fixtures.
 
 ## Live local CI entry point
 
