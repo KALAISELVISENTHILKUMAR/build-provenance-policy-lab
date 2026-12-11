@@ -1,0 +1,83 @@
+name: GitHub-signed sample artifact
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/github-signed-sample.yml'
+      - 'artifact.txt'
+
+permissions: {}
+
+jobs:
+  sign:
+    if: github.repository == 'KALAISELVISENTHILKUMAR/build-provenance-policy-lab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build a disposable public fixture
+        run: |
+          mkdir -m 700 signed
+          {
+            printf 'Build provenance lab: public demonstration fixture\n'
+            printf 'Source commit: %s\n' "$GITHUB_SHA"
+            git show HEAD:artifact.txt
+          } > signed/release-fixture.txt
+      - name: Sign fixture provenance
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: signed/release-fixture.txt
+      - name: Copy verification bundle
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: cp -- "$BUNDLE_PATH" signed/attestation.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: signed-release-fixture
+          path: |
+            signed/release-fixture.txt
+            signed/attestation.json
+          if-no-files-found: error
+          retention-days: 7
+
+  independently-verify:
+    if: github.repository == 'KALAISELVISENTHILKUMAR/build-provenance-policy-lab' && github.ref == 'refs/heads/main'
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      attestations: read
+      contents: read
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: signed-release-fixture
+          path: received
+      - name: Verify provenance and reject changed bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/github-signed-sample.yml" --source-ref refs/heads/main --source-digest "$GITHUB_SHA" --deny-self-hosted-runners)
+          # Fetch the published attestation by artifact digest, separate from signing.
+          gh attestation verify received/release-fixture.txt "${args[@]}"
+          gh attestation verify received/release-fixture.txt "${args[@]}" --bundle received/attestation.json
+          cp received/release-fixture.txt received/changed.txt
+          printf '\nchanged after signing\n' >> received/changed.txt
+          if gh attestation verify received/changed.txt "${args[@]}" --bundle received/attestation.json; then
+            echo 'Unexpected verification of changed bytes' >&2
+            exit 1
+          fi
+          gh attestation verify received/release-fixture.txt "${args[@]}" --bundle received/attestation.json
+          {
+            echo '## GitHub-signed public fixture'
+            echo 'The verification job fetched the published attestation, independently verified the untouched fixture, and rejected modified bytes with the same bundle.'
+            echo
+            echo 'Public sample, not a production publisher or human approval attestation.'
+          } >> "$GITHUB_STEP_SUMMARY"
